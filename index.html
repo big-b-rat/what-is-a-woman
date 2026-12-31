@@ -12,7 +12,7 @@
 <link rel="preload" href="p358_82.webp" as="image">
 <link rel="stylesheet" href="type.css?v=9fdc22d5">
 <link rel="stylesheet" href="styles.css?v=b54e562c">
-<script src="editor.js?v=f48f8811" defer></script>
+<script src="editor.js?v=f4681667" defer></script>
 </head>
 <body>
 <noscript>This editor needs JavaScript. Enable it and refresh the page.</noscript>
@@ -61,17 +61,17 @@
   </section>
   <section id="controls" class="controls" aria-label="Meme editor">
    <div class="switcher" role="group" aria-label="Editing tools">
-    <button id="imageTab" aria-controls="imagePane" aria-pressed="false">Image</button>
-    <button id="captionTab" aria-controls="captionPane" aria-pressed="true">Captions</button>
+    <button id="imageTab" aria-controls="imagePane" aria-pressed="true">Image</button>
+    <button id="captionTab" aria-controls="captionPane" aria-pressed="false">Captions</button>
     <button id="styleTab" aria-controls="stylePane" aria-pressed="false">Type</button>
    </div>
    <div class="panes">
-   <section class="pane" id="imagePane"><div class="row"><h2>Image</h2><button id="browse" class="link">View all</button><button id="random" title="Shuffle image" aria-label="Shuffle image"><svg><use href="#shuffle"/></svg></button></div>
+   <section class="pane active" id="imagePane"><div class="row"><h2>Image</h2><button id="browse" class="link">View all</button><button id="random" title="Shuffle image" aria-label="Shuffle image"><svg><use href="#shuffle"/></svg></button></div>
    <div class="picker"><div id="strip"></div><button id="upload" aria-label="Upload a photo for private editing" title="Upload a photo for private editing"><svg><use href="#up"/></svg></button></div>
    <input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
    <small id="private" hidden>Your upload stays on this device. Only collection images can be posted.</small>
    </section>
-   <section class="pane active" id="captionPane"><div class="row"><h2>Captions</h2><button class="link" id="clear">Clear both</button></div>
+   <section class="pane" id="captionPane"><div class="row"><h2>Captions</h2><button class="link" id="clear">Clear both</button></div>
    <div class="input"><input id="first" maxlength="110" placeholder="First caption" aria-label="First caption"><button aria-label="Clear first caption"><svg><use href="#x"/></svg></button></div>
    <div class="input"><input id="second" maxlength="110" placeholder="Second caption" aria-label="Second caption"><button aria-label="Clear second caption"><svg><use href="#x"/></svg></button></div>
    </section>

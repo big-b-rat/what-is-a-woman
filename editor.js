@@ -727,11 +727,15 @@ $('share').onclick=async()=>{
   }
  }catch(e){$('ask').textContent='Preview unavailable. Close this and try again.'}
 };
-// Music. Browsers only allow sound after a tap, so it starts on the visitor's first one,
-// unless they turned it off before. The loop runs from .1s so mp3 padding never makes a gap.
+// Music. It starts with the page where the browser allows that. Most need a tap first, so
+// there it starts on the visitor's first one. If they turned it off before, it stays off. The loop runs from .1s so mp3 padding never makes a gap.
 const LOOP=128*60/104/4,sound=$('sound');
 let audio,volume,tape,track8,wantMusic=false;
 const fetchTape=()=>tape??=fetch('funk.mp3?v=455ef9a6').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()});
+function wire(){
+ if(audio)return;
+ audio=new (window.AudioContext||window.webkitAudioContext)();volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination)
+}
 function setMusic(on,save=true){
  wantMusic=on;
  sound.setAttribute('aria-pressed',on);sound.title=on?'Turn music off':'Play music';
@@ -740,8 +744,7 @@ function setMusic(on,save=true){
   if(audio){volume.gain.setTargetAtTime(0,audio.currentTime,.04);setTimeout(()=>{if(!wantMusic)audio.suspend()},250)}
   return
  }
- if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination)}
- audio.resume();
+ wire();audio.resume();
  track8??=fetchTape().then(b=>audio.decodeAudioData(b)).then(buffer=>{
   const s=audio.createBufferSource();s.buffer=buffer;s.loop=true;s.loopStart=.1;s.loopEnd=.1+LOOP;s.connect(volume);s.start()
  });
@@ -752,6 +755,15 @@ sound.onclick=()=>setMusic(!wantMusic);
 let musicOff=false;try{musicOff=localStorage.getItem('music')==='off'}catch{}
 if(!musicOff){
  addEventListener('load',()=>fetchTape().catch(()=>{tape=undefined}));
+ // resume() only settles without a tap where sound is allowed. Once they tap, the click decides.
+ let tapped=false;
+ for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{tapped=true},{once:true,capture:true});
+ const greet=()=>{
+  if(document.hidden)return document.addEventListener('visibilitychange',greet,{once:true});
+  if(tapped)return;
+  wire();audio.resume().then(()=>{if(!tapped&&!wantMusic&&audio.state==='running')setMusic(true,false)}).catch(()=>{})
+ };
+ greet();
  document.addEventListener('click',e=>{if(!wantMusic&&!e.target.closest?.('#sound'))setMusic(true,false)},{once:true,capture:true})
 }
 document.addEventListener('visibilitychange',()=>{if(audio&&wantMusic)document.hidden?audio.suspend():audio.resume()});
