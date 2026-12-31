@@ -280,6 +280,7 @@ header:after{transform:scaleX(-1)}
 }
 .left{min-width:0;width:min(100%,max(23rem,100svh - 10.25rem));justify-self:center}
 .tools{width:100%;margin:.15rem auto 0;justify-content:center}
+.tools small{margin-right:auto}
 .tools #altLine{width:auto;border-radius:0;margin-right:auto;font-size:.96rem}
 .tools small{margin-right:auto;font-size:.98rem}
 .tools button{width:2.5rem}
@@ -321,7 +322,7 @@ header:after{transform:scaleX(-1)}
 @media(max-width:50.99rem){
  #studio #editor{display:block;margin-top:.4rem;max-width:30rem}
  .tools small svg{display:none}
- .tools small,.tools #altLine{font-size:.91rem}
+ .tools small{font-size:.91rem}
  .tools{margin-top:0}
  .tools button{height:2.52rem;width:2.24rem}
  .switcher{margin:.1rem 0 .89rem}
@@ -341,7 +342,6 @@ header:after{transform:scaleX(-1)}
 #inline{min-height:2.75rem;max-height:100%;padding:.3rem .2rem;border:2px solid #80234b;border-radius:.68rem}
 #studio #editor #inline{top:clamp(1.5rem,var(--line-y),100% - 1.5rem)}
 #project{overflow-x:clip}
-#studio #editor .tools #altLine:disabled{visibility:hidden}
 @media(max-width:50.99rem){
  #studio #editor .left{width:min(100%,max(17.5rem,100svh - 26rem))}
  #studio #editor .tools{gap:.15rem}

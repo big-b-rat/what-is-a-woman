@@ -32,7 +32,7 @@ if(typeof navigator!=='undefined' && /mac/i.test(navigator.userAgentData?.platfo
  document.documentElement?.classList.add('mac')
 }
 
-const data=JSON.parse($('project').dataset.art).map(([file,name,a,b])=>({cropKey:file,src:'art/'+file+'.webp',name,lines:[a,b]}));
+const data=JSON.parse($('project').dataset.art).map(([file,name,a,b,style,color,more=[]])=>({cropKey:file,src:'art/'+file+'.webp',name,lines:[a,b],style,color,versions:[[a,b],...more]}));
 const crops={};
 const specimens=[
 {"id":23,"family":"Face23","weight":400,"name":"ABeeZee","designer":"Anja Meiners","size":108},
@@ -104,7 +104,7 @@ const canvas=$('meme'), ctx=canvas.getContext('2d'), inputs=[$('first'),$('secon
 let ready=false,editing=null,boxes=[],drag=null,toastTimer;
 const images=new Map(),past=[],future=[];
 const create=id=>({id,lines:data[id].lines.slice(),xy:[[600,148],[600,1054]],style:5,color:0,size:1,custom:false,moved:false});
-let state=create(6);
+let state=create(30);
 function notice(msg){clearTimeout(toastTimer);$('notice').textContent=msg;$('notice').hidden=false;toastTimer=setTimeout(()=>$('notice').hidden=true,3200)}
 function track(){
  $('undoBtn').disabled=!past.length;$('redoBtn').disabled=!future.length;
@@ -146,9 +146,10 @@ function thumbs(){
  if(rendered===state.id)return;
  const strip=$('strip'),focus=strip.contains(document.activeElement);
  rendered=state.id;
- $('altLine').disabled=$('share').disabled=state.id>=total;
+ $('share').disabled=state.id>=total;
+ $('altLine').hidden=!(data[state.id].versions?.length>1);
  $('private').hidden=state.id<total;
- const ids=[6,36,17,46,2];
+ const ids=[30,3,11,17,26];
  if(!ids.includes(rendered))ids[ids.length-1]=rendered;
  strip.replaceChildren(...ids.map(tile));
  const sel=strip.querySelector('[aria-pressed=true]');
@@ -287,15 +288,17 @@ function cover(context,im,anchor=.5){
  context.fillStyle='#fffbed';context.fillRect(0,0,1200,1200);context.drawImage(im,(w-s)/2,(h-s)*anchor,s,s,0,0,1200,1200)
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
-function wrap(text,limit,ctx){
- const rows=[];let line='';
- for(let word of text.split(/\s+/)){
-  if(line&&ctx.measureText(line+' '+word).width>limit){rows.push(line);line=''}
-  if(ctx.measureText(word).width>limit){
-   for(const char of Array.from(word)){if(ctx.measureText(line+char).width>limit){rows.push(line);line=''}line+=char}
-  }else line+=(line?' ':'')+word;
+// Split at the space that leaves the two rows closest in width.
+function halve(text,ctx){
+ const words=text.split(/\s+/);
+ if(words.length<2){const c=Array.from(text),n=Math.ceil(c.length/2);return [c.slice(0,n).join(''),c.slice(n).join('')]}
+ let best,least=Infinity;
+ for(let n=1;n<words.length;n++){
+  const rows=[words.slice(0,n).join(' '),words.slice(n).join(' ')];
+  const widest=Math.max(...rows.map(row=>ctx.measureText(row).width));
+  if(widest<least){least=widest;best=rows}
  }
- if(line)rows.push(line);return rows
+ return best
 }
 function drawCaption(i,ctx,state,editing=null){
  let text=state.lines[i].trim();if(!text)return null;
@@ -306,11 +309,17 @@ function drawCaption(i,ctx,state,editing=null){
  let size=(face?.size??[99,94,100,90,91,127,127,94][st])*state.size,rows,lh;
  const squeeze=st===5?.75:1;
  const maxW=1040/squeeze;
- for(;;){
-  ctx.font=family.replace('@',size+'px');rows=wrap(text,maxW,ctx);lh=size*(st>=8?1.22:st===7?1.46:st===6?1.21:st===2?1.16:1.06);
-  if(size<30||(lh*rows.length<415 && (rows.length===1||size<=87*state.size||text.length>32)))break;
-  size-=2;
+ // One row where it stays readable, otherwise two even rows. Never three.
+ const full=size,measure=()=>{ctx.font=family.replace('@',size+'px')};
+ measure();
+ const width=ctx.measureText(text).width;
+ if(width*.48<=maxW){size=Math.min(full,full*maxW/width);rows=[text]}
+ else{
+  rows=halve(text,ctx);
+  size=Math.min(full,full*maxW/Math.max(...rows.map(row=>ctx.measureText(row).width)))
  }
+ measure();
+ lh=size*(st>=8?1.22:st===7?1.46:st===6?1.21:st===2?1.16:1.06);
  const w=Math.max(...rows.map(line=>ctx.measureText(line).width))*squeeze+52,h=lh*rows.length+18;
  const x=clamp(state.xy[i][0],w/2+24,1176-w/2),y=clamp(state.xy[i][1],h/2+38,1162-h/2);
  const box={x,y,w,h};if(editing===i)return box;
@@ -542,89 +551,23 @@ function unpack(work){
  if(id<0||id>=total||!Array.isArray(work.lines)||!Array.isArray(work.xy))throw new Error('Unknown image.');
  return {...create(id),...structuredClone(work),custom:true,moved:true,id}
 }
+// Swap appears by itself on any image with more than one caption in the page markup.
 $('altLine').onclick=()=>{
- if(state.id>=total)return;
- const p=starters().find(v=>v.work.file===data[state.id].cropKey);
- if(!p)return;
- record();state.lines=(state.lines.join(' ')===p.work.lines.join(' ')?p.alt:p.work).lines.slice();
- state.custom=true;refresh()
+ const all=data[state.id].versions,now=all.findIndex(v=>v.join('\n')===state.lines.join('\n'));
+ record();state.lines=all[(now+1)%all.length].slice();state.custom=false;refresh()
 };
 let firstAfterPosting=false,morePage=null,prints=[],at=0,take=0,generation=0;
-// Each image has a second reading. These are editorial pairs, not visitor posts.
-const additions=[
- [34,5,"Me looking for pockets","in a dress I’ve owned for years"],
- [35,67,"“Can you help me get out of this?”","The dress or the engagement?"],
- [36,5,"She said “take my picture”","She meant from higher up"],
- [37,10,"What time was he born?","The girls need it for research"],
- [38,5,"Where do you see yourself in five years?","Out of this group project"],
- [39,67,"A rare photo of my chair","without a week of outfits on it"],
- [40,5,"“Let’s go round the room”","and say a fun fact"],
- [41,6,"I asked for space","So she scooted over"],
- [42,5,"Me leaving a party","with all the girls I met in the bathroom"],
- [43,67,"I told one person","I might cut my hair"],
- [44,5,"Men used to go to war","Now I have to kill the moth"],
- [45,5,"Us leaving the salon","after saying we loved it"],
- [46,5,"My blowout lasted","from the lift to the gate"],
- [47,6,"All the hairpins","I take out after a wedding"],
- [48,5,"The face I make on mute","when he explains my idea to me"],
- [49,67,"He finally opened up","It was about his ex"],
- [29,5,'“Is he stable?”','He lives in one.'],
- [31,5,'Me gently redirecting him','to my first email'],
- [18,5,'He said he was single','His wife just viewed my story'],
- [3,67,'My last functioning brain cell','walking home in a kitten heel'],
- [11,5,'No, read it out loud','exactly how he punctuated it'],
- [17,5,'Looking for the tone','he found in my email'],
- [33,5,'Me: I have a small update','The family WhatsApp group:'],
- [24,6,'The girls and I','fleeing a man with a podcast mic'],
- [20,67,'Me at the salon','pretending I can see without my glasses'],
- [26,5,'Mum wants grandkids','I just propagated another pothos'],
- [28,5,'“I’m going to the bathroom”','The delegation:'],
- [9,67,'“I know a spot”','It’s his mother’s house'],
- [15,5,'My little sister giving me life advice','I taught you to use a spoon'],
- [13,5,'God forbid a girl','has a little snack'],
- [27,6,'Me making a major life decision','based on his birth time'],
- [19,5,'“It takes a village”','Is the village in the room with us?'],
- [21,10,'Me at a wedding hearing','my full name and the word “next”'],
- [22,5,'“Send me the number plate”','It’s the one breathing fire'],
- [23,5,'Me leaving the function','before the dishes get a gender'],
- [25,67,'Grandma said she never worked','She meant they never paid her'],
- [30,5,'Born to be a siren','Forced to say “just following up”'],
- [32,5,'Where I need to go','to finish one thought'],
-];
-const order=[46,29,48,17,36,11,3,42,31,2,39,28,18,35,12,23,44,6,47,30,14,37,25,1,34,22,10,40,33,7,45,24,4,26,15,43,8,19,20,49,0,27,9,16,41,13,38,21,32,5];
-
-const riffs=[
- [6,5,'“Such a good listener.”','I’ve been trying to interrupt for ten minutes.'],
- [2,8,'Three women gossiping','Or a union meeting?'],
- [8,10,'Me cutting ties','with the nice girl I was raised to be'],
- [4,9,'This lipstick is for me.','And the mirror in the lift.'],
- [12,5,'“Wear something casual”','I did. No gloves.'],
- [0,13,'I said I wanted space','So I rented it.'],
- [16,11,'A rare sighting','of a woman walking home without her keys in her fist'],
- [10,22,'“She loves solitude”','The bus never came.'],
- [1,15,'Me trying to remember','which version of the story I told my mother'],
- [14,5,'“She’s like a sister to me”','We share a lawyer.'],
- [7,20,'A woman in her prime','on a swing she was told she’d outgrow'],
- [5,18,'“They’re fighting over him”','We’re trying to return him.']
-];
+const order=[40,15,3,31,27,25,20,38,33,26,1,30,19,0,8,6,21,4,42,23,17,24,35,32,11,28,5,9,36,2,34,10,41,12,22,29,39,13,37,16,43,7,14,18];
+// The page markup holds one caption, typeface and colour per image.
+// Images without a caption stay out of the gallery; they are blanks for visitors to write on.
 function starters(){
- const bank=new Map(riffs.map(item=>[item[0],item]));
- for(const [id,style,a,b] of additions)bank.set(id,[id,style,a,b]);
- return order.map(id=>bank.get(id)).map(([id,style,a,b],i)=>{
-  const base={...create(id),style,color:[0,0,1,0,0,0][i%6]};
-  const copy={...base,lines:[a,b]};
-  return additions.some(item=>item[0]===id)?{work:pack(copy),alt:pack(base)}:{work:pack(base),alt:pack(copy)}
- })
+ return order.filter(id=>data[id].lines.join('')).map(id=>({work:pack({...create(id),style:data[id].style,color:data[id].color})}))
 }
+// Turn a print through the project's captions, or to the bare image if it has no others.
 function options(post){
- if(post.alt)return [post.work,post.alt];
- const s=unpack(post.work),alt=pack({...s,lines:data[s.id].lines});
- if(s.lines.join(' ')===alt.lines.join(' ')){
-   const riff=starters().find(p=>p.work.file===post.work.file);
-   if(riff)return [post.work,{...alt,lines:options(riff).find(w=>w.lines.join(' ')!==s.lines.join(' '))?.lines||['','']}];
-   alt.lines=['',''];
- }
- return [post.work,alt];
+ const s=unpack(post.work),same=v=>v.join('\n')===s.lines.join('\n');
+ const others=data[s.id].versions.filter(v=>v.join('').trim()&&!same(v));
+ return [post.work,...(others.length?others:[['','']]).map(lines=>pack({...s,lines}))]
 }
 const index=i=>(i+prints.length)%prints.length;
 function renderReel(){
@@ -637,14 +580,16 @@ function renderReel(){
 function show(n,flip=false,quiet=false){
  if(!prints.length)return;
  const token=++generation;
- at=index(n);take=flip?1-take:0;
- const post=prints[at],takes=options(post),s=unpack(takes[take]);
+ at=index(n);
+ const post=prints[at],takes=options(post);
+ take=flip?(take+1)%takes.length:0;
+ const s=unpack(takes[take]);
  const originalOnly=!takes[1].lines.join('').trim();
  $('counter').textContent=(at+1)+' / '+prints.length;
  $('tag').textContent=post.id?(take?(originalOnly?'Original image':'Alternate caption'):post.mine?'Your post':'Community post'):'From the project';
  $('moderate').hidden=!post.id||take>0;$('moderate').textContent=post.mine?'Remove':'Report';
  $('moderate').onclick=()=>moderate(post);
- $('flip').textContent=take?'Flip back':originalOnly?'See original':'Swap caption';
+ $('flip').textContent=originalOnly?(take?'Flip back':'See original'):'Swap caption';
  $('remix').onclick=()=>{record();state=s;if(!faceById.has(s.style))state.style=5;pane('caption');view('editor')};
  const strip=$('reel');
  [...strip.children].forEach((el,i)=>el.setAttribute('aria-pressed',i===at));
