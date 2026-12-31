@@ -50,8 +50,7 @@ button:enabled:active,a:active,:is(.solid,.outline):not(:disabled):active{transl
 
 #landing{
  min-height:100vh;min-height:100svh;position:relative;display:flex;align-items:center;
- flex-direction:column;justify-content:center;overflow:clip;isolation:isolate;
- --travel:0%
+ flex-direction:column;justify-content:center;overflow:clip;isolation:isolate
 }
 .poster{position:relative;width:min(66%,49rem,78svh)}
 .stage{width:72%;margin:auto}
@@ -63,7 +62,7 @@ h1{position:relative;margin:-16.5% 0 0;transform:rotate(-2deg);z-index:3}
 }
 #choices a{font-size:clamp(.91rem,4.42vw,1.38rem)}
 #skip{position:absolute;right:var(--gutter);top:max(.75rem,env(safe-area-inset-top));z-index:5;color:#20141a;background:#fff8f9;min-height:2.25rem;border:1.5px solid;border-radius:2rem;padding:0 1rem;font-size:.94rem;text-decoration:none}
-[data-beat="0"] h1,[data-beat="0"] i,[data-beat="4"] i,
+[data-beat="0"] :is(h1,i),
 #landing:not([data-beat="6"],[data-beat="7"]) #choices,
 #landing[data-beat="6"] #choices a+a{visibility:hidden}
 .poster i{position:absolute;left:13%;top:29%;width:4.5%;aspect-ratio:.67;background:white;clip-path:polygon(50% 0,59% 39%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 39%)}
@@ -82,13 +81,22 @@ h1{position:relative;margin:-16.5% 0 0;transform:rotate(-2deg);z-index:3}
  #choices{margin-top:.75rem;width:min(88%,25rem)}
  #choices a{font-size:1rem}
 }
-/* A single cut per element. No rotation, recoil, tweening or fades. */
+@media(max-width:36rem){
+ #choices{grid-template-columns:1fr;width:min(74%,17.5rem);gap:.6rem}
+ #choices a{font-size:1.25rem}
+}
+/* The intro is timed in opening(), editor.js. */
+#sound{position:absolute;left:clamp(.4rem,1.6vw,1.5rem);top:max(.75rem,env(safe-area-inset-top));z-index:6;width:2.5rem;height:2.5rem;border-radius:50%;border:1.5px solid #862040;background:#ffeaf1;color:var(--berry)}
+#sound[aria-pressed=true]{background:var(--yellow)}
+#sound[aria-pressed=true] .slash{display:none}
+@media(hover:hover){#sound:hover{background:#ffdcea}#sound[aria-pressed=true]:hover{background:#ffe88a}}
+@media(max-width:25.5rem){#sound{left:.25rem;width:2.1rem;height:2.1rem}}
+@keyframes groove{0%{rotate:-10deg}25%{rotate:7deg;translate:0 -1px}50%{rotate:-7deg}75%{rotate:10deg;translate:0 -1px}}
 @media(prefers-reduced-motion:no-preference){
- [data-beat="4"] h1{animation:lettering 240ms steps(3,end)}
+ #sound[aria-pressed=true] svg{animation:groove 1.1538s steps(1,end) infinite}
  #editor:not([hidden]) .left,#wall:not([hidden]) .deck{animation:expose 100ms steps(1,end)}
  #editor:not([hidden]) #controls,#wall:not([hidden])>section>:not(.deck){animation:expose 255ms steps(1,end)}
 }
-@keyframes lettering{from{translate:0 .5rem}to{translate:0 0}}
 @keyframes expose{from{visibility:hidden}to{visibility:visible}}
 
 header,#studio>main{margin-inline:auto;width:min(var(--content),100% - var(--gutter)*2)}
@@ -262,11 +270,11 @@ dialog .solid{width:100%}
 /* Each complete painting has a true centre seam. Both moving panels
    see the same sized painting with their own fixed half of it. */
 #wings{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
-.inks{position:absolute}
-#wings img{position:absolute;top:-1%;height:102%;width:56%;left:auto;right:45%;filter:url(#silk);transform:translateX(calc(-1 * var(--travel)))}
-#wings img+img{right:auto;left:45%;transform:translateX(var(--travel)) scaleX(-1)}
+#wings div{position:absolute;top:-1%;height:102%;width:56%;right:45%}
+#wings div+div{right:auto;left:45%;scale:-1 1}
+#wings img{height:100%;transform-origin:0 0}
 @media(max-aspect-ratio:3/4){
- #wings img{width:72%;right:41%}#wings img+img{left:41%}
+ #wings div{width:72%;right:41%}#wings div+div{left:41%}
 }
 #skip{background:#ffeaf1;color:var(--berry);border-color:#862040}
 header:before,header:after{height:2px;background:linear-gradient(to left,#8f183f,transparent)}

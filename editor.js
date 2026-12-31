@@ -438,44 +438,71 @@ $('save').onclick=()=>{
 $('clear').onclick=()=>{record();state.lines=['',''];state.custom=true;refresh();inputs[0].focus()};
 $('browse').textContent='View all '+total;
 const fit=$('portrait'),picture=fit.getContext('2d');
-function loadArt(src){return new Promise((resolve,reject)=>{let im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
+function loadArt(src){return new Promise((resolve,reject)=>{let im=new Image();im.onload=()=>im.decode().catch(()=>{}).then(()=>resolve(im));im.onerror=reject;im.src=src})}
 const stage=$('landing');
-let frameTimer,portraitFrames,failedArt=false,finished=false;
+let frameTimer,portraitFrames,failedArt=false,finished=false,moves=[];
+function stopIntro(){clearTimeout(frameTimer);moves.forEach(m=>m.cancel());moves=[]}
+function play(el,frames,duration,easing='linear',fill='none'){moves.push(el.animate(frames,{duration,easing,fill}))}
 function finish(focus=false){
- clearTimeout(frameTimer);finished=true;
+ stopIntro();finished=true;
  if(portraitFrames)paste(picture,portraitFrames,4);
  else if(failedArt)fit.parentElement.hidden=true;
- stage.style.setProperty('--travel','101%');$('wings').hidden=true;
+ $('wings').hidden=true;
  stage.dataset.beat='7';
  $('skip').hidden=true;
  if(focus)$('begin').focus({preventScroll:true})
 }
 function opening(){
- clearTimeout(frameTimer);
+ stopIntro();
  if(stage.hidden)return;
  if(finished||reduced()||failedArt){finish();return}
- stage.dataset.beat='0';$('skip').hidden=false;
- stage.style.setProperty('--travel','0%');$('wings').hidden=false;
+ stage.dataset.beat='0';$('skip').hidden=false;$('wings').hidden=false;
  if(!portraitFrames)return;
- // A held frame, then uneven curtain pulls with the paper cuts made between them.
- // Once the curtain is clear, the lettering and choices have separate cues.
- const poses=[
- [0,0,540],[4,0,145],[10,0,135],[17,0,140],[26,0,160],[39,0,345],
- [47,1,170],[53,2,540],[56,3,170],[60,4,475],[72,4,140],[85,4,145],
- [101,4,165],[101,4,350,4],[101,4,230,5],[101,4,205,6]
- ];
- let n=0,previous=-1;
- function step(){
-  if(stage.hidden||finished)return;
-  if(n===poses.length)return finish(document.activeElement===$('skip'));
-  const [part,frame,ms,beat=0]=poses[n++];
-  stage.dataset.beat=String(beat);
-  stage.style.setProperty('--travel',part+'%');
-  $('wings').hidden=part>100;
-  if(previous!==frame){paste(picture,portraitFrames,frame);previous=frame}
-  frameTimer=setTimeout(step,ms)
+ paste(picture,portraitFrames,0);
+ const face=n=>paste(picture,portraitFrames,n),beat=n=>{stage.dataset.beat=n};
+ // Stop motion: every move is a set of held poses, cut from one to the next. No fades.
+ const HOLD=83;
+ const poses=(el,frames)=>play(el,[...frames,{}].map((f,i)=>({translate:'0 0',rotate:'0deg',scale:'1',...f,offset:i/frames.length,easing:'steps(1,end)'})),frames.length*HOLD);
+ const press=()=>poses(fit,[{scale:'1.025'},{scale:'1.01'}]);
+ const place=(el,tilt)=>poses(el,[{translate:'0 -9px',rotate:tilt+'deg'},{translate:'0 3px',rotate:-tilt*.4+'deg'}]);
+ // One pull: a small tug inwards, then the whole curtain sweeps away. The cloth
+ // bunches towards the outside and its hem trails behind the rail. 24 held frames.
+ function draw(){
+  for(const wing of $('wings').children){
+   const side=wing===$('wings').firstElementChild?1:-1;
+   play(wing,[
+    {translate:'0%',easing:'cubic-bezier(.4,0,.5,1)'},
+    {translate:side*1.2+'%',offset:.12,easing:'cubic-bezier(.38,0,.55,1)'},
+    {translate:side*-112+'%'}
+   ],24*HOLD,'steps(24,end)','forwards');
+   play(wing.firstElementChild,[
+    {transform:'skewX(0deg) scaleX(1)',easing:'ease-in-out'},
+    {transform:'skewX(-.4deg) scaleX(1.01)',offset:.12,easing:'cubic-bezier(.4,0,.6,1)'},
+    {transform:'skewX(4deg) scaleX(.86)',offset:.55,easing:'cubic-bezier(.3,0,.5,1)'},
+    {transform:'skewX(0deg) scaleX(.78)'}
+   ],24*HOLD,'steps(24,end)','forwards');
+  }
  }
- step()
+ // Curtain, eyes, lips, title, choices: the last four land on an even 450ms beat.
+ const cues=[
+  [350,draw],
+  [1950,()=>{face(1);press()}],[2060,()=>face(2)],
+  [2370,()=>{$('wings').hidden=true}],
+  [2400,()=>{face(3);press()}],[2510,()=>face(4)],
+  [2850,()=>{beat(4);
+   poses($('hero'),[{translate:'0 -16px',rotate:'2.5deg'},{translate:'0 5px',rotate:'-1.2deg'},{translate:'0 -2px',rotate:'.4deg'}]);
+   stage.querySelectorAll('.poster i').forEach((el,i)=>poses(el,i%2?[{scale:'0'},{scale:'.5'},{scale:'1.3'}]:[{scale:'.5'},{scale:'1.3'}]))}],
+  [3300,()=>{beat(6);place($('begin'),-3)}],
+  [3550,()=>{beat(7);place($('begin').nextElementSibling,3)}],
+  [3850,()=>finish(document.activeElement===$('skip'))]
+ ];
+ const start=performance.now();
+ function next(){
+  if(stage.hidden||finished)return;
+  while(cues.length&&performance.now()-start>=cues[0][0]-4)cues.shift()[1]();
+  if(cues.length&&!finished)frameTimer=setTimeout(next,cues[0][0]-(performance.now()-start))
+ }
+ next()
 }
 $('skip').onclick=()=>finish(true);
 const fonts=Promise.allSettled(quick.map(loadFace).concat([
@@ -700,10 +727,38 @@ $('share').onclick=async()=>{
   }
  }catch(e){$('ask').textContent='Preview unavailable. Close this and try again.'}
 };
+// Music. Browsers only allow sound after a tap, so it starts on the visitor's first one,
+// unless they turned it off before. The loop runs from .1s so mp3 padding never makes a gap.
+const LOOP=128*60/104/4,sound=$('sound');
+let audio,volume,tape,track8,wantMusic=false;
+const fetchTape=()=>tape??=fetch('funk.mp3?v=455ef9a6').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()});
+function setMusic(on,save=true){
+ wantMusic=on;
+ sound.setAttribute('aria-pressed',on);sound.title=on?'Turn music off':'Play music';
+ if(save)try{localStorage.setItem('music',on?'on':'off')}catch{}
+ if(!on){
+  if(audio){volume.gain.setTargetAtTime(0,audio.currentTime,.04);setTimeout(()=>{if(!wantMusic)audio.suspend()},250)}
+  return
+ }
+ if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination)}
+ audio.resume();
+ track8??=fetchTape().then(b=>audio.decodeAudioData(b)).then(buffer=>{
+  const s=audio.createBufferSource();s.buffer=buffer;s.loop=true;s.loopStart=.1;s.loopEnd=.1+LOOP;s.connect(volume);s.start()
+ });
+ track8.then(()=>{if(wantMusic)volume.gain.setTargetAtTime(.45,audio.currentTime,.03)})
+  .catch(()=>{tape=track8=undefined;if(wantMusic){setMusic(false,false);notice('Music couldn’t load. Try again.')}})
+}
+sound.onclick=()=>setMusic(!wantMusic);
+let musicOff=false;try{musicOff=localStorage.getItem('music')==='off'}catch{}
+if(!musicOff){
+ addEventListener('load',()=>fetchTape().catch(()=>{tape=undefined}));
+ document.addEventListener('click',e=>{if(!wantMusic&&!e.target.closest?.('#sound'))setMusic(true,false)},{once:true,capture:true})
+}
+document.addEventListener('visibilitychange',()=>{if(audio&&wantMusic)document.hidden?audio.suspend():audio.resume()});
 refresh();
 if(location.hash)go(location.hash);
 else if(reduced())finish();
-const cloth=loadArt('curtain.webp')
+const cloth=loadArt('curtain-silk.webp')
  .catch(()=>{finished=true});
 Promise.all([cloth,Promise.all(['p358_106.webp','p362_38.webp','p358_82.webp'].map(loadArt))]).then(([,a])=>{
  portraitFrames=a;opening()

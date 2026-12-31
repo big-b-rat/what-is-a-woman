@@ -14,11 +14,12 @@ Posting uses a random key saved in browser storage, not a login. Opening the gal
 
 ## Files
 
-When you change editor.js, styles.css or type.css, also change its ?v= value in index.html. Otherwise returning visitors can get the new page with an old saved script, and the site freezes on the curtain.
+When you change editor.js, styles.css or type.css, also change its ?v= value in index.html (for funk.mp3, in editor.js). Otherwise returning visitors can get the new page with an old saved script, and the site freezes on the curtain.
 
 - index.html: markup and collection metadata.
 - editor.js: opener sequence, editing tools, image export and gallery.
 - styles.css: layout, colour and typography rules. --pink sets the studio background.
+- funk.mp3: the music loop, original to this site. music-source.js is the code that composed it; the site does not load it. The note button turns it on and off.
 - type.css: embedded WOFF2 files. Keep font-licenses.txt with your site.
 - art/: 44 source images. Keep filenames unchanged for compatibility with existing posts.
 

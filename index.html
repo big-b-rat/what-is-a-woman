@@ -6,13 +6,13 @@
 <title>What is a Woman? — Meme Maker</title>
 <meta name="description" content="Change the caption on a portrait, print or film poster. Make a meme or remix the gallery.">
 <link rel="icon" href="favicon.svg">
-<link rel="preload" href="curtain.webp" as="image">
+<link rel="preload" href="curtain-silk.webp" as="image">
 <link rel="preload" href="p358_106.webp" as="image">
 <link rel="preload" href="p362_38.webp" as="image">
 <link rel="preload" href="p358_82.webp" as="image">
 <link rel="stylesheet" href="type.css?v=9fdc22d5">
-<link rel="stylesheet" href="styles.css?v=c063462e">
-<script src="editor.js?v=867fc309" defer></script>
+<link rel="stylesheet" href="styles.css?v=b54e562c">
+<script src="editor.js?v=f48f8811" defer></script>
 </head>
 <body>
 <noscript>This editor needs JavaScript. Enable it and refresh the page.</noscript>
@@ -28,23 +28,14 @@
 <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" stroke-width="3"/></symbol>
 <symbol id="move" viewBox="0 0 24 24"><path d="M2 12h20m-4-4 4 4-4 4M6 8l-4 4 4 4M12 2v20m-4-4 4 4 4-4M8 6l4-4 4 4"/></symbol>
 </svg>
-<svg class="inks" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
- <defs>
- <filter id="silk" color-interpolation-filters="sRGB">
- <feColorMatrix type="saturate" values="0"/>
- <feComponentTransfer>
- <feFuncR type="table" tableValues=".33 .55 .74 .87 .91 .93 .96 .98 1"/>
- <feFuncG type="table" tableValues="0 0 .01 .04 .09 .20 .43 .66 .85"/>
- <feFuncB type="table" tableValues=".07 .13 .23 .36 .55 .57 .64 .78 .89"/>
- </feComponentTransfer></filter>
- </defs></svg>
+<button id="sound" type="button" aria-label="Music" aria-pressed="false" title="Play music"><svg aria-hidden="true"><path class="note" d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 9.5l11-2"/><path class="slash" d="M3 3l18 18"/></svg></button>
 <main id="landing" data-beat="0">
  <div class="poster">
   <div class="stage"><canvas width="660" height="720" id="portrait" role="img" aria-label="A paper portrait with eyes and lips cut from two other paintings"></canvas></div>
   <i></i><i></i><i></i><i></i>
   <h1><img id="hero" width="726" height="131" alt="What is a Woman?" src="wordmark.png"></h1>
  </div>
- <div id="wings" aria-hidden="true"><img src="curtain.webp" fetchpriority="high" alt=""><img src="curtain.webp" alt=""></div>
+ <div id="wings" aria-hidden="true"><div><img src="curtain-silk.webp" fetchpriority="high" alt=""></div><div><img src="curtain-silk.webp" alt=""></div></div>
  <nav id="choices" aria-label="Start">
   <a class="solid" id="begin" href="#maker">Make a meme</a>
   <a class="outline" href="#gallery">See gallery</a>
